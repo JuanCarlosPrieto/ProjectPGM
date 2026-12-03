@@ -170,9 +170,10 @@ def constrained_poisson_log_prob(
         dim=-1,
     )
 
-    log_rate = sequencing_depth.log() + log_gene_probs
-
-    return poisson_log_prob(counts, log_rate)
+    log_rate = sequencing_depth.clamp_min(torch.finfo(gene_logits.dtype).tiny).log() + log_gene_probs
+    regular = poisson_log_prob(counts, log_rate)
+    at_zero = torch.where(counts == 0, 0.0, -torch.inf)
+    return torch.where(sequencing_depth == 0, at_zero, regular)
 
 
 
@@ -193,32 +194,24 @@ def piecewise_categorical_poisson_log_prob(
     Returns:
         Element-wise log-probabilities [batch_size, n_genes].
     """
+    shifted = (counts - cutoff).clamp_min(0)
+    tail = poisson_log_prob(shifted, log_tail_rate)
+    return piecewise_log_prob(counts, category_logits, tail, cutoff)
+
+
+def piecewise_log_prob(counts, category_logits, shifted_tail_log_prob, cutoff=4):
+    """Eq. 8. The final category includes counts equal to the cutoff."""
     if cutoff < 1 or category_logits.shape[-1] != cutoff + 1:
-        raise ValueError(
-            "Expected cutoff >= 1 and cutoff + 1 category logits."
-        )
-
-    log_weights = F.log_softmax(
-        category_logits,
-        dim=-1,
-    )
-
+        raise ValueError("Expected cutoff >= 1 and cutoff + 1 category logits.")
     indices = counts.long().clamp(max=cutoff).unsqueeze(-1)
+    weights = F.log_softmax(category_logits, dim=-1)
+    selected = weights.gather(-1, indices).squeeze(-1)
+    return selected + torch.where(counts >= cutoff, shifted_tail_log_prob, 0.0)
 
-    log_category_prob = log_weights.gather(
-        -1,
-        indices,
-    ).squeeze(-1)
 
-    tail_counts = (counts - cutoff).clamp_min(0)
-
-    tail_log_prob = poisson_log_prob(
-        tail_counts,
-        log_tail_rate,
-    )
-
-    return log_category_prob + torch.where(
-        counts >= cutoff,
-        tail_log_prob,
-        torch.zeros_like(tail_log_prob),
-    )
+def piecewise_categorical_negative_binomial_log_prob(
+    counts, category_logits, log_mean, log_dispersion, cutoff=4
+):
+    shifted = (counts - cutoff).clamp_min(0)
+    tail = negative_binomial_log_prob(shifted, log_mean, log_dispersion)
+    return piecewise_log_prob(counts, category_logits, tail, cutoff)

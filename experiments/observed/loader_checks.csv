@@ -1,0 +1,5 @@
+dataset,model,likelihood,seed,split_seed,epochs,batch_size,hidden,latent,clusters,cells,genes,warmup,full_data,output,n_genes,n_train,n_validation,n_test,best_epoch,elbo,validation_elbo,device,kmeans,mixture,protocol
+gtex,gmvae,nb,1,7,2,100,"[32, 32]",8,31,360,128,0,False,results/checks/gtex,128,291,33,36,1,-9158464.0,-10019797.333333334,cpu,"{'ari': 0.23584113457531178, 'ami': 0.33654838874201526}","{'ari': 0.12663082823739621, 'ami': 0.2337909696409065}",pilot
+mbc,gmvae,nb,1,7,2,100,"[32, 32]",8,10,360,128,0,False,results/checks/mbc,128,291,33,36,1,-1197.485134548611,-1190.2482244318182,cpu,,,pilot
+mbc20k,gmvae,nb,1,7,2,100,"[32, 32]",8,10,360,128,0,False,results/checks/mbc20k,128,291,33,36,1,-1264.460720486111,-1691.1839488636363,cpu,,,pilot
+tcga,gmvae,nb,1,7,2,100,"[32, 32]",8,29,360,128,0,False,results/checks/tcga,128,291,33,36,2,-7861528.0,-7820720.484848484,cpu,"{'ari': 0.04381377317777859, 'ami': 0.06065476075799989}","{'ari': -0.0007844675426554226, 'ami': -0.010424043843609938}",pilot
